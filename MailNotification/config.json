@@ -1,0 +1,80 @@
+{
+    "name": "邮件事件通知",
+    "code": "mail_notification",
+    "version": "1.0.1",
+    "description": "通过现有 SMTP 邮件服务通知工单与订单事件",
+    "admin_menus": [
+        {
+            "id": "configuration",
+            "title": "邮件通知配置与说明",
+            "path": "configuration",
+            "icon": "mail"
+        }
+    ],
+    "author": "eeeeeeei",
+    "require": {
+        "xboard": ">=1.0.0"
+    },
+    "config": {
+        "recipients": {
+            "type": "json",
+            "default": [],
+            "label": "通知收件人",
+            "description": "JSON 邮箱数组，或用逗号、换行分隔的邮箱；无效邮箱会跳过并记录警告。"
+        },
+        "ticket_created_enabled": {
+            "type": "boolean",
+            "default": true,
+            "label": "工单创建通知",
+            "description": "开启 ticket.create.after 通知。"
+        },
+        "ticket_created_subject": {
+            "type": "string",
+            "default": "新工单 #{{ticket_id}}：{{ticket_subject}}",
+            "label": "工单创建邮件主题",
+            "description": "纯文本主题。"
+        },
+        "ticket_created_body": {
+            "type": "string",
+            "default": "用户 {{user_email}} 创建了工单 #{{ticket_id}}。\n主题：{{ticket_subject}}\n时间：{{event_time}}\n{{app_name}} {{app_url}}",
+            "label": "工单创建邮件正文",
+            "description": "纯文本模板，可用变量：ticket_id、ticket_subject、reply_content、user_id、user_email、order_id、order_no、order_amount、app_name、app_url、event_time。使用 {{变量名}} 替换。"
+        },
+        "ticket_admin_reply_enabled": {
+            "type": "boolean",
+            "default": true,
+            "label": "管理员回复通知",
+            "description": "开启 ticket.reply.admin.after 通知。"
+        },
+        "ticket_admin_reply_subject": {
+            "type": "string",
+            "default": "工单 #{{ticket_id}} 收到管理员回复",
+            "label": "管理员回复邮件主题",
+            "description": "纯文本主题。"
+        },
+        "ticket_admin_reply_body": {
+            "type": "string",
+            "default": "工单 #{{ticket_id}}（{{ticket_subject}}）收到管理员回复：\n{{reply_content}}\n用户：{{user_email}}（{{user_id}}）\n时间：{{event_time}}\n{{app_name}} {{app_url}}",
+            "label": "管理员回复邮件正文",
+            "description": "纯文本模板，可用变量：ticket_id、ticket_subject、reply_content、user_id、user_email、order_id、order_no、order_amount、app_name、app_url、event_time。使用 {{变量名}} 替换。"
+        },
+        "order_completed_enabled": {
+            "type": "boolean",
+            "default": true,
+            "label": "订单完成通知",
+            "description": "开启 order.open.after（订单开通完成）通知。"
+        },
+        "order_completed_subject": {
+            "type": "string",
+            "default": "订单已开通：{{order_no}}",
+            "label": "订单完成邮件主题",
+            "description": "纯文本主题。"
+        },
+        "order_completed_body": {
+            "type": "string",
+            "default": "订单 {{order_no}}（ID {{order_id}}）已开通。\n金额：{{order_amount}}\n用户：{{user_email}}（{{user_id}}）\n时间：{{event_time}}\n{{app_name}} {{app_url}}",
+            "label": "订单完成邮件正文",
+            "description": "纯文本模板，可用变量：ticket_id、ticket_subject、reply_content、user_id、user_email、order_id、order_no、order_amount、app_name、app_url、event_time。金额单位为元。使用 {{变量名}} 替换。"
+        }
+    }
+}

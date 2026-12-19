@@ -1,0 +1,21 @@
+{
+    "name": "订单管理",
+    "code": "order_manager",
+    "version": "1.2.4",
+    "type": "feature",
+    "description": "管理员订单查询和删除工具。在插件说明中点击“进入订单管理页面”即可访问。",
+    "author": "eeeeeeei",
+    "require": {
+        "xboard": ">=1.0.0"
+    },
+    "admin_menus": [
+        {
+            "id": "orders",
+            "title": "订单管理入口说明",
+            "path": "orders",
+            "icon": "file-text",
+            "description": "请在插件管理中打开本插件说明，点击“进入订单管理页面”。启用插件并登录管理员账号后即可查询、改价和删除订单。"
+        }
+    ],
+    "config": {}
+}
