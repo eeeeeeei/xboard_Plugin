@@ -2,7 +2,7 @@
 
 本仓库收录了多款适用于 XBoard 面板的实用插件，旨在扩展面板功能，提升管理效率。
 
-️# MailNotification（邮件通知）
+# MailNotification（邮件通知）
 通过 XBoard 已有的邮件服务，将工单和订单事件通知实时发送到配置的多个邮箱。
 
 # OrderManager（订单管理）
