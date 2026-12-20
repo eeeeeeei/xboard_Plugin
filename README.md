@@ -2,13 +2,13 @@
 
 xboard面板插件大全
 
-# MailNotification 
-工单变动和订单完成邮件通知管理员插件
+# MailNotification插件
+通过 XBoard 已有邮件服务，将工单和订单事件通知发送到配置的多个邮箱。
 
-# OrderManager 
-订单和佣金记录删除插件
+# OrderManager插件
+支持订单,佣金安全删除。删除时可选择是否保留相关佣金；
 
-# AdminInsights  
+# AdminInsights插件
 统计在线人数、节点原始流量、用户计费流量和支付情况。
 
 
