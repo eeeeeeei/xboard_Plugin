@@ -1,4 +1,4 @@
-# 运营洞察（AdminInsights）
+# 管理运营洞察（AdminInsights）
 
 [XBoard 后台：打开运营洞察](/admin/plugins/admin-insights)
 
