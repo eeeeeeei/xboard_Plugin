@@ -1,0 +1,88 @@
+{
+    "name": "运营洞察",
+    "code": "admin_insights",
+    "version": "1.2.0",
+    "type": "feature",
+    "description": "汇总流量、在线用户和订单数据。启用插件并登录管理员账号后访问 /admin/plugins/admin-insights。",
+    "author": "eeeeeeei",
+    "require": {
+        "xboard": ">=1.0..0"
+    },
+    "admin_menus": [
+        {
+            "id": "insights",
+            "title": "运营洞察入口说明",
+            "path": "insights",
+            "icon": "bar-chart",
+            "description": "启用插件并登录管理员账号后，访问 /admin/plugins/admin-insights 查看报表。流量和在线人数仅从启用后开始采集。"
+        }
+    ],
+    "config": {
+        "timezone": {
+            "type": "string",
+            "default": "Asia/Shanghai",
+            "label": "报表时区",
+            "description": "IANA 时区，用于报表与每日 03:10 的订单对账。原始表存储 Unix 秒。"
+        },
+        "queue_connection": {
+            "type": "string",
+            "default": "redis",
+            "label": "队列连接",
+            "description": "支持 redis、database、sqs 或 beanstalkd 驱动的队列连接，不允许同步或静默丢弃。请为本插件另行运行队列 worker，并在多实例部署时使用共享缓存。"
+        },
+        "queue_name": {
+            "type": "string",
+            "default": "admin-insights",
+            "label": "队列名称",
+            "description": "流量及订单任务的独立队列，默认 worker：php artisan queue:work redis --queue=admin-insights。"
+        },
+        "online_window_seconds": {
+            "type": "number",
+            "default": 600,
+            "label": "在线判定窗口（秒）",
+            "description": "末次活动距采样时刻不超过该秒数；默认与官方后台相同。"
+        },
+        "prune_legacy_online": {
+            "type": "boolean",
+            "default": false,
+            "label": "清理已回填的旧在线成员",
+            "description": "历史快照始终分批回填。开启后只删除已核验的旧成员行，请先备份并核对报表。"
+        },
+        "archive_traffic": {
+            "type": "boolean",
+            "default": false,
+            "label": "开启流量归档与事件清理",
+            "description": "开启后将旧秒级明细转为 UTC 整小时归档，并清理过期去重记录。已推进的归档和重放水位不可回退。"
+        },
+        "traffic_detail_days": {
+            "type": "number",
+            "default": 14,
+            "label": "流量秒级明细保留天数",
+            "description": "开启流量归档后，超过此期限的完整 UTC 小时可归档。增加天数不会恢复已归档的明细。"
+        },
+        "traffic_replay_days": {
+            "type": "number",
+            "default": 30,
+            "label": "流量事件重放期限（天）",
+            "description": "必须覆盖最长积压、自动重试与人工重放间隔。水位前的事件不再接收，增加天数不会回退已生效的水位。"
+        },
+        "max_range_days": {
+            "type": "number",
+            "default": 93,
+            "label": "报表最大时间范围（天）",
+            "description": "单次查询允许的最大日期跨度。"
+        },
+        "max_export_rows": {
+            "type": "number",
+            "default": 100000,
+            "label": "最大导出行数",
+            "description": "单次导出允许的最大行数。"
+        },
+        "lookback_seconds": {
+            "type": "number",
+            "default": 300,
+            "label": "订单增量回看（秒）",
+            "description": "按更新时间水位向前重扫该秒数，覆盖同秒及延迟提交。更早的修改由每日全量对账修正。"
+        }
+    }
+}
