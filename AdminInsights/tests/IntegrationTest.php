@@ -508,6 +508,27 @@ final class IntegrationTest extends TestCase
         self::assertDatabaseCount(TrafficArchive::EVENTS, 2);
     }
 
+    public function test_maintenance_job_ignores_settings_stored_in_legacy_queued_payloads(): void
+    {
+        // 旧版任务把维护参数序列化进负载；新版任务执行时只读取当前配置。
+        $at = time() - 300;
+        DB::table('plugin_insight_online')->insert(['bucket_at' => $at, 'user_count' => 1]);
+        DB::table('plugin_insight_online_users')->insert(['bucket_at' => $at, 'user_id' => 1]);
+        $class = MaintainStorage::class;
+        $legacyPayload = sprintf(
+            'O:%d:"%s":7:{s:5:"tries";i:1;s:7:"timeout";i:60;s:9:"uniqueFor";i:600;'
+            . 's:11:"pruneOnline";b:1;s:14:"archiveTraffic";b:1;s:10:"detailDays";i:1;s:10:"replayDays";i:1;}',
+            strlen($class),
+            $class,
+        );
+
+        $job = unserialize($legacyPayload);
+        $job->handle();
+
+        // 负载中的 pruneOnline=true 不得生效：当前配置未开启清理。
+        $this->assertDatabaseHas('plugin_insight_online_users', ['bucket_at' => $at, 'user_id' => 1]);
+    }
+
     public function test_archive_preserves_reports_across_local_day_month_and_utc_hour_boundaries(): void
     {
         $start = $this->stamp(self::START);
