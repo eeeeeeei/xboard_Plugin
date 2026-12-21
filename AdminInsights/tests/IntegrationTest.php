@@ -21,6 +21,7 @@ use Laravel\Sanctum\SanctumServiceProvider;
 use Monolog\Handler\NullHandler;
 use PDOException;
 use Plugin\AdminInsights\Jobs\CollectTraffic;
+use Plugin\AdminInsights\Jobs\MaintainStorage;
 use Plugin\AdminInsights\Services\Collector;
 use Plugin\AdminInsights\Services\OnlineSnapshots;
 use Plugin\AdminInsights\Services\TrafficArchive;
@@ -151,6 +152,21 @@ final class IntegrationTest extends TestCase
         self::assertDatabaseHas('v2_plugins', ['code' => self::CODE, 'is_enabled' => false]);
         self::assertTrue($manager->enable(self::CODE));
         self::assertDatabaseHas('v2_plugins', ['code' => self::CODE, 'is_enabled' => true]);
+    }
+
+    public function test_uninstall_preserves_data_and_reinstall_reuses_existing_tables(): void
+    {
+        DB::table('plugin_insight_state')->insert(['key' => 'uninstall-retention-test', 'value' => 'kept']);
+        $manager = app(PluginManager::class);
+
+        self::assertTrue($manager->disable(self::CODE));
+        self::assertTrue($manager->uninstall(self::CODE));
+        self::assertTrue(Schema::hasTable('plugin_insight_state'));
+        $this->assertDatabaseHas('plugin_insight_state', ['key' => 'uninstall-retention-test', 'value' => 'kept']);
+
+        self::assertTrue($manager->install(self::CODE));
+        self::assertTrue($manager->enable(self::CODE));
+        $this->assertDatabaseHas('plugin_insight_state', ['key' => 'uninstall-retention-test', 'value' => 'kept']);
     }
 
     public function test_real_kernel_requires_an_admin_for_all_api_routes(): void
@@ -456,6 +472,40 @@ final class IntegrationTest extends TestCase
         }
         $this->request('report', $this->range(), $this->adminToken)->assertOk()
             ->assertJsonPath('data.summary.online_unique', 5)->assertJsonPath('data.summary.online_peak', 4);
+    }
+
+    public function test_storage_maintenance_uses_current_config_instead_of_queued_settings(): void
+    {
+        $now = time();
+        $old = $now - 5 * 86400;
+        $recent = $now - 86400;
+        $collector = app(Collector::class);
+        $collector->collectTraffic('old-event', $old, 11, 'vless', 1, [1 => [1, 1]]);
+        $collector->collectTraffic('recent-event', $recent, 11, 'vless', 1, [1 => [1, 1]]);
+        DB::table('plugin_insight_online')->insert(['bucket_at' => $old, 'user_count' => 1]);
+        DB::table('plugin_insight_online_users')->insert(['bucket_at' => $old, 'user_id' => 1]);
+
+        $plugin = DB::table('v2_plugins')->where('code', self::CODE);
+        $plugin->update(['config' => json_encode(['archive_traffic' => true, 'prune_legacy_online' => true])]);
+        $job = new MaintainStorage();
+        $plugin->update(['config' => json_encode(['archive_traffic' => 'false', 'prune_legacy_online' => 'false'])]);
+        $job->handle();
+        self::assertDatabaseCount('plugin_insight_online_bitmaps', 1);
+        self::assertDatabaseCount('plugin_insight_online_users', 1);
+        self::assertDatabaseCount(TrafficArchive::DETAIL, 2);
+        self::assertDatabaseCount(TrafficArchive::HOURLY, 0);
+        self::assertDatabaseCount(TrafficArchive::EVENTS, 2);
+
+        $plugin->update(['config' => json_encode([
+            'archive_traffic' => true, 'prune_legacy_online' => 'true',
+            'traffic_detail_days' => 2, 'traffic_replay_days' => 6,
+        ])]);
+        $job->handle();
+        self::assertDatabaseCount('plugin_insight_online_users', 0);
+        $this->assertDatabaseHas(TrafficArchive::HOURLY, ['bucket_at' => TrafficArchive::hour($old)]);
+        $this->assertDatabaseHas(TrafficArchive::DETAIL, ['bucket_at' => $recent]);
+        self::assertDatabaseCount(TrafficArchive::DETAIL, 1);
+        self::assertDatabaseCount(TrafficArchive::EVENTS, 2);
     }
 
     public function test_archive_preserves_reports_across_local_day_month_and_utc_hour_boundaries(): void

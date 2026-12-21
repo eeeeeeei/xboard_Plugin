@@ -1,7 +1,7 @@
 {
     "name": "运营洞察",
     "code": "admin_insights",
-    "version": "1.2.0",
+    "version": "1.2.2",
     "type": "feature",
     "description": "汇总流量、在线用户和订单数据。启用插件并登录管理员账号后访问 /admin/plugins/admin-insights。",
     "author": "eeeeeeei",

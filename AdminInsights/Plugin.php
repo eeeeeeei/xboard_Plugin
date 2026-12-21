@@ -12,7 +12,6 @@ use Plugin\AdminInsights\Jobs\CollectTraffic;
 use Plugin\AdminInsights\Jobs\MaintainStorage;
 use Plugin\AdminInsights\Jobs\SyncOrders;
 use Plugin\AdminInsights\Services\Collector;
-use Plugin\AdminInsights\Services\TrafficArchive;
 use RuntimeException;
 use Throwable;
 
@@ -75,14 +74,7 @@ class Plugin extends AbstractPlugin
     private function dispatchStorageMaintenance(): void
     {
         [$connection, $queue] = $this->queueSettings();
-        $detailDays = max(1, (int) $this->getConfig('traffic_detail_days', TrafficArchive::DEFAULT_DETAIL_DAYS));
-        $replayDays = max($detailDays, (int) $this->getConfig('traffic_replay_days', TrafficArchive::DEFAULT_REPLAY_DAYS));
-        MaintainStorage::dispatch(
-            (bool) $this->getConfig('prune_legacy_online', false),
-            (bool) $this->getConfig('archive_traffic', false),
-            $detailDays,
-            $replayDays,
-        )->onConnection($connection)->onQueue($queue);
+        MaintainStorage::dispatch()->onConnection($connection)->onQueue($queue);
     }
 
     public function orderLookback(): int

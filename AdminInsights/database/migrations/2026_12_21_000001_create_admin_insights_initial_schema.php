@@ -22,10 +22,12 @@ return new class extends Migration
 
     public function up(): void
     {
-        foreach (self::TABLES as $table) {
-            if (Schema::hasTable($table)) {
-                throw new RuntimeException("运营洞察仅支持全新安装：检测到已有表 {$table}，未修改现有数据。");
-            }
+        $missingTables = array_filter(self::TABLES, fn (string $table): bool => !Schema::hasTable($table));
+        if ($missingTables === []) {
+            return;
+        }
+        if (count($missingTables) !== count(self::TABLES)) {
+            throw new RuntimeException('运营洞察数据表不完整，缺少：' . implode('、', $missingTables) . '。未修改现有数据。');
         }
 
         Schema::create('plugin_insight_traffic', function (Blueprint $table) {
@@ -132,8 +134,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (array_reverse(self::TABLES) as $table) {
-            Schema::dropIfExists($table);
-        }
+        // 卸载时保留统计数据，重装时沿用原表。
     }
 };
