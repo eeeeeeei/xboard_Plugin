@@ -26,19 +26,9 @@
         <span class="badge" id="zone">服务器时区：待读取</span>
     </header>
 
-    <section class="panel stack" aria-labelledby="auth-title">
-        <div><h2 id="auth-title">管理员身份验证</h2><p class="hint" id="auth-hint">可使用同站后台登录状态，或输入 Sanctum 管理员访问令牌。手动输入的令牌仅保存在当前页面内存中。</p></div>
-        <form id="auth" class="row" method="post" autocomplete="off">
-            <div class="field token-input"><label for="token">管理员访问令牌</label><input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="auth-hint"></div>
-            <button type="submit" class="primary">使用令牌</button>
-            <button type="button" id="read-login">重新读取后台登录</button>
-            <button type="button" id="clear-token">清除本页令牌</button>
-        </form>
-        <p id="status" class="status" role="status" aria-live="polite">等待读取管理员登录状态…</p>
-    </section>
-
     <section class="panel stack" aria-labelledby="filter-title">
         <div><h2 id="filter-title">统计筛选</h2><p class="hint">起止时间使用报表时区，包含开始时间、不包含结束时间。查询全部统计时，已归档流量的历史边界和趋势分桶须对齐 UTC 整小时；仅查注册或佣金不受此限制。</p></div>
+        <p id="status" class="status" role="status" aria-live="polite">正在读取运营洞察报表…</p>
         <form id="filters">
             <fieldset id="filter-fields" disabled>
                 <div class="filters">
@@ -173,7 +163,7 @@
     const commissionStatuses = new Map([['settled','已发放'], ['pending_confirmation','待确认'], ['processing','发放中']]);
     const countFormat = new Intl.NumberFormat('zh-CN', {maximumFractionDigits:2});
     const yuanFormat = new Intl.NumberFormat('zh-CN', {style:'currency', currency:'CNY'});
-    let token = '', fromStorage = false, timezone = '', dateFormatter = null;
+    let token = '', timezone = '', dateFormatter = null;
     let metadata = null, report = null, applied = null, page = 1, lastPage = 1, dirty = false;
     let loading = null, storageLoading = null, drawFrame = 0;
 
@@ -211,7 +201,7 @@
         storageLoading?.abort();
         storageLoading = null;
     }
-    function resetAuth(next = '', saved = false) {
+    function resetAuth(next = '') {
         stopRequests();
         stopStorageRequest();
         $('storage-panel').hidden = true;
@@ -221,13 +211,11 @@
         $('storage-checked-at').textContent = '';
         setStatus('storage-status', '');
         token = next;
-        fromStorage = saved;
         timezone = '';
         dateFormatter = null;
         metadata = report = applied = null;
         dirty = false;
         page = lastPage = 1;
-        $('token').value = '';
         $('results').hidden = true;
         $('zone').textContent = '服务器时区：待读取';
         $('filters').reset();
@@ -258,7 +246,7 @@
         ensureCurrentRequest(controller);
         if (response.status === 401 || response.status === 403) {
             resetAuth();
-            setStatus('status', response.status === 403 ? '没有管理员权限，已清除本页令牌、报表及存储信息。' : '管理员登录已失效，请重新验证身份。', true);
+            setStatus('status', '无法读取统计，请确认已登录同站点的 XBoard 管理后台，然后刷新本页。', true);
             throw new DOMException('身份验证失败', 'AbortError');
         }
         if (!response.ok) {
@@ -711,7 +699,7 @@
             setStatus('status', '报表已更新。');
         } catch (error) {
             if (loading === controller && error.name !== 'AbortError') {
-                setStatus('status', `读取失败：${error.message}${report ? ' 当前仍显示上次成功加载的报表。' : ' 可刷新报表或重新读取后台登录后重试。'}`, true);
+                setStatus('status', `读取失败：${error.message}${report ? ' 当前仍显示上次成功加载的报表。' : ' 请刷新本页重试。'}`, true);
             }
         } finally {
             if (loading === controller) {
@@ -720,33 +708,15 @@
             }
         }
     }
-    function useStoredLogin() {
-        const saved = storedToken();
-        resetAuth(saved, !!saved);
+    function useStoredLogin(saved = storedToken()) {
+        resetAuth(saved);
         if (saved) load();
-        else setStatus('status', '未找到有效的后台登录状态，请先登录同一站点后台，或输入管理员访问令牌。');
+        else setStatus('status', '请先登录同站点的 XBoard 管理后台，然后刷新本页。', true);
     }
-    $('read-login').addEventListener('click', useStoredLogin);
-    $('clear-token').addEventListener('click', () => {
-        resetAuth();
-        setStatus('status', '本页令牌、报表及存储信息已清除，后台登录状态未修改。');
-    });
-    $('auth').addEventListener('submit', event => {
-        event.preventDefault();
-        const next = normalizeToken($('token').value);
-        $('token').value = '';
-        if (!next) {
-            setStatus('status', '请输入有效的管理员访问令牌。', true);
-            return;
-        }
-        resetAuth(next);
-        load();
-    });
     window.addEventListener('storage', event => {
-        if (fromStorage && (event.key === storageKey || event.key === null) && storedToken() !== token) {
-            resetAuth();
-            setStatus('status', '后台登录状态已变更，请重新读取后台登录。');
-        }
+        if (event.key !== storageKey && event.key !== null) return;
+        const saved = storedToken();
+        if (saved !== token) useStoredLogin(saved);
     });
     function markDirty() {
         stopRequests();
@@ -785,9 +755,9 @@
     });
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
-        if (fromStorage && storedToken() !== token) {
-            resetAuth();
-            setStatus('status', '后台登录状态已变更，请重新读取后台登录。');
+        const saved = storedToken();
+        if (saved !== token) {
+            useStoredLogin(saved);
         } else {
             updateControls();
             if (token && !dirty) load(applied, page);
