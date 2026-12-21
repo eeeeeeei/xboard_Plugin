@@ -11,7 +11,7 @@
         input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:38px;padding:7px 10px}input,select{width:100%;min-width:0}button{cursor:pointer;font-weight:600}button:hover:not(:disabled){background:var(--soft)}button:disabled,fieldset:disabled{opacity:.6;cursor:not-allowed}fieldset{border:0;margin:0;padding:0;min-width:0}button.primary{color:#fff;background:var(--accent);border-color:var(--accent)}button.primary:hover:not(:disabled){background:var(--accent-hover)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{padding:14px 16px}.metric dt{color:var(--muted);font-weight:600}.metric dd{margin:0}.metric output{display:block;font-size:clamp(20px,2.4vw,27px);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric small{display:block;margin-top:3px;overflow-wrap:anywhere}
         .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;min-height:22px;margin-top:6px;color:var(--muted);font-size:12px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:12px;height:3px;background:var(--legend-color);border-radius:2px}.plot{min-width:0;margin-top:8px;height:240px;position:relative}.plot canvas{display:block;width:100%;height:100%}.plot .empty{position:absolute;inset:0;display:grid;place-items:center;background:var(--soft);border-radius:8px}
-        .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}.table-wrap:focus-visible{outline:2px solid var(--accent)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:var(--soft);font-size:12px;color:var(--muted)}td:first-child{min-width:120px;max-width:320px;white-space:normal;overflow-wrap:anywhere}tbody tr:last-child td{border-bottom:0}td small{display:block}.num{text-align:right}.empty{text-align:center;color:var(--muted);padding:18px}.share{display:flex;justify-content:flex-end;align-items:center;gap:7px}.share progress{width:64px;height:8px;accent-color:var(--accent)}.share span{min-width:49px}.pagination{margin-top:12px}.pagination select,.export-fields select{width:auto}.export-fields label{font-weight:600}.freshness{margin-top:8px}.notes ul{margin:9px 0 0;padding-left:22px;color:var(--muted)}.notes li+li{margin-top:4px}summary{cursor:pointer;font-weight:650}[hidden]{display:none!important}
+        .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}.table-wrap:focus-visible{outline:2px solid var(--accent)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:var(--soft);font-size:12px;color:var(--muted)}td:first-child{min-width:120px;max-width:320px;white-space:normal;overflow-wrap:anywhere}tbody tr:last-child td{border-bottom:0}td small{display:block}.num{text-align:right}.empty{text-align:center;color:var(--muted);padding:18px}.share{display:flex;justify-content:flex-end;align-items:center;gap:7px}.share progress{width:64px;height:8px;accent-color:var(--accent)}.share span{min-width:49px}.pagination{margin-top:12px}.pagination select{width:auto}.freshness{margin-top:8px}.notes ul{margin:9px 0 0;padding-left:22px;color:var(--muted)}.notes li+li{margin-top:4px}summary{cursor:pointer;font-weight:650}[hidden]{display:none!important}
         @media(prefers-color-scheme:dark){:root{--bg:#101828;--panel:#182230;--soft:#202c3e;--text:#e4e7ec;--muted:#aab8ca;--line:#36445a;--accent:#548aff;--accent-hover:#376edb;--danger:#ff9890;--green:#58d4bd;--shadow:0 6px 20px #0002}}
         @media(max-width:980px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}.filters .time-field{grid-column:span 2}}
         @media(max-width:900px){.rank-pair{grid-template-columns:minmax(0,1fr)}}
@@ -131,16 +131,6 @@
             <div id="commission-pagination"></div>
             <p class="hint actions">渠道和收款对象汇总按所选区间及适用筛选统计，不受明细分页影响。来源 ID 在已发放时为日志 ID，其余两种状态为订单 ID。<span data-scope="all">佣金明细与<a href="#report-pagination">流量排行共用分页</a>。</span></p>
         </section>
-
-        <section class="panel" aria-labelledby="export-title">
-            <h2 id="export-title" class="panel-title">导出数据</h2>
-            <form id="export-form" class="row export-fields">
-                <label for="dataset">数据集</label><select id="dataset"><option value="series" data-scope="all">统计趋势</option><option value="nodes" data-scope="all">节点排行</option><option value="users" data-scope="all">用户排行</option><option value="plans" data-scope="all">套餐收入</option><option value="registrations" data-scope="registrations">注册明细</option><option value="registrations_summary" data-scope="registrations">注册汇总（按时间）</option><option value="commissions" data-scope="commissions">佣金明细</option></select>
-                <label for="format">格式</label><select id="format"><option value="csv">CSV</option><option value="xlsx">Excel（XLSX）</option></select>
-                <button id="download" type="submit" class="primary" disabled>下载文件</button>
-            </form>
-            <p id="export-status" class="hint actions" role="status" aria-live="polite">按当前报表筛选条件导出。</p>
-        </section>
     </div>
 
     <details class="panel stack notes" open>
@@ -157,6 +147,19 @@
             <li>注册与佣金在请求时实时查询数据库；页面不会自动轮询，点击「刷新报表」可重新查询。</li>
         </ul>
     </details>
+
+    <section id="storage-panel" class="panel stack" aria-labelledby="storage-title" hidden>
+        <div class="row spread">
+            <h2 id="storage-title">插件数据存储</h2>
+            <button type="button" id="refresh-storage" disabled>刷新存储信息</button>
+        </div>
+        <p class="hint">体积和估算行数来自数据库元数据，行数并非精确值。体积包含索引，仅统计插件数据表，不含业务表、Redis 或备份。「—」表示数据不可用。</p>
+        <p id="storage-status" class="status" role="status" aria-live="polite"></p>
+        <div id="storage-data" class="stack" hidden>
+            <p class="row"><span>总体积：<output id="storage-size"></output></span><span>检查时间（服务器时间）：<time id="storage-checked-at"></time></span></p>
+            <div class="table-wrap" role="region" tabindex="0" aria-labelledby="storage-title"><table><thead><tr><th scope="col">数据表</th><th scope="col" class="num">体积</th><th scope="col" class="num">估算行数</th></tr></thead><tbody id="storage-tables"></tbody></table></div>
+        </div>
+    </section>
     <noscript>运营洞察需启用 JavaScript。</noscript>
 </main>
 <script>
@@ -166,15 +169,13 @@
     const api = '/api/v1/admin-insights/';
     const storageKey = 'XBOARD_ACCESS_TOKEN';
     const intervalLabels = {hour:'按小时', day:'按天', week:'按周', month:'按月'};
-    const datasetLabels = {series:'统计趋势', nodes:'节点排行', users:'用户排行', plans:'套餐收入', registrations:'注册明细', registrations_summary:'注册汇总（按时间）', commissions:'佣金明细'};
     const orderTypes = {1:'新购', 2:'续费', 3:'升级', 4:'流量重置'};
     const commissionStatuses = new Map([['settled','已发放'], ['pending_confirmation','待确认'], ['processing','发放中']]);
     const countFormat = new Intl.NumberFormat('zh-CN', {maximumFractionDigits:2});
     const yuanFormat = new Intl.NumberFormat('zh-CN', {style:'currency', currency:'CNY'});
-    const urls = new Map();
     let token = '', fromStorage = false, timezone = '', dateFormatter = null;
     let metadata = null, report = null, applied = null, page = 1, lastPage = 1, dirty = false;
-    let loading = null, exporting = null, drawFrame = 0, requestSequence = 0;
+    let loading = null, storageLoading = null, drawFrame = 0;
 
     function setStatus(id, text, error = false) {
         $(id).textContent = text;
@@ -195,30 +196,30 @@
     function updateControls() {
         $('filter-fields').disabled = !token || !timezone;
         $('results').setAttribute('aria-busy', String(!!loading));
+        $('refresh-storage').disabled = !metadata || !!storageLoading;
         const usable = !!token && !!applied && !dirty && !loading;
         const pageable = usable && applied.scope !== 'registrations';
         $('prev').disabled = !pageable || page <= 1;
         $('next').disabled = !pageable || page >= lastPage;
         $('per-page').disabled = !pageable;
-        $('download').disabled = !usable || !!exporting;
     }
     function stopRequests() {
-        requestSequence++;
         loading?.abort();
-        exporting?.abort();
-        loading = exporting = null;
+        loading = null;
     }
-    function releaseUrl(url) {
-        clearTimeout(urls.get(url));
-        urls.delete(url);
-        URL.revokeObjectURL(url);
-    }
-    function releaseDownloads() {
-        for (const url of urls.keys()) releaseUrl(url);
+    function stopStorageRequest() {
+        storageLoading?.abort();
+        storageLoading = null;
     }
     function resetAuth(next = '', saved = false) {
         stopRequests();
-        releaseDownloads();
+        stopStorageRequest();
+        $('storage-panel').hidden = true;
+        $('storage-data').hidden = true;
+        $('storage-tables').replaceChildren();
+        $('storage-size').textContent = '';
+        $('storage-checked-at').textContent = '';
+        setStatus('storage-status', '');
         token = next;
         fromStorage = saved;
         timezone = '';
@@ -235,7 +236,6 @@
         for (const id of ['nodes', 'users', 'plans', 'commissions', 'commission-channels', 'commission-recipients']) $(id).replaceChildren();
         for (const id of ['online_current','online_peak','online_unique','node_total','user_total','paid_amount','paid_users','conversion_rate','node_detail','user_detail','paid_orders','conversion_detail','freshness','report-range','page-status','registrations-invited','registrations-direct','registrations-total','commissions-settled','commissions-pending','commissions-cumulative','commissions-balance']) $(id).textContent = '';
         for (const chart of charts) $(chart.id).width = 0;
-        setStatus('export-status', '按当前报表筛选条件导出。');
         updateControls();
     }
     function safeMessage(payload, fallback) {
@@ -243,21 +243,27 @@
         const text = messages[0] || [payload?.error, payload?.message].find(value => typeof value === 'string' && value.trim()) || fallback;
         return (token ? text.split(token).join('[已隐藏令牌]') : text).slice(0, 500);
     }
-    async function request(path, params, controller, accept = 'application/json') {
-        const sequence = requestSequence;
+    function ensureCurrentRequest(controller) {
+        if (controller.signal.aborted || (controller !== loading && controller !== storageLoading)) {
+            throw new DOMException('已取消', 'AbortError');
+        }
+    }
+    async function request(path, params, controller) {
+        ensureCurrentRequest(controller);
         const query = params ? `?${new URLSearchParams(params)}` : '';
         const response = await fetch(api + path + query, {
             method:'GET', mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error',
-            headers:{Accept:accept, Authorization:`Bearer ${token}`}, signal:controller.signal,
+            headers:{Accept:'application/json', Authorization:`Bearer ${token}`}, signal:controller.signal,
         });
-        if (sequence !== requestSequence || controller.signal.aborted) throw new DOMException('已取消', 'AbortError');
+        ensureCurrentRequest(controller);
         if (response.status === 401 || response.status === 403) {
             resetAuth();
-            setStatus('status', response.status === 403 ? '没有管理员权限，已清除本页令牌及报表。' : '管理员登录已失效，请重新验证身份。', true);
+            setStatus('status', response.status === 403 ? '没有管理员权限，已清除本页令牌、报表及存储信息。' : '管理员登录已失效，请重新验证身份。', true);
             throw new DOMException('身份验证失败', 'AbortError');
         }
         if (!response.ok) {
             const body = await response.json().catch(() => null);
+            ensureCurrentRequest(controller);
             throw new Error(safeMessage(body, `请求失败（HTTP ${response.status}）。`));
         }
         return response;
@@ -265,6 +271,7 @@
     async function json(path, params, controller) {
         const response = await request(path, params, controller);
         const body = await response.json().catch(() => null);
+        ensureCurrentRequest(controller);
         if (!body || typeof body !== 'object' || Array.isArray(body) || ['fail','error'].includes(body.status) || body.success === false) {
             throw new Error(safeMessage(body, '服务器未返回有效的统计数据。'));
         }
@@ -409,6 +416,16 @@
         }
         for (const item of list) renderRow(body.insertRow(), item);
     }
+    function renderStorage(data) {
+        $('storage-size').textContent = bytes(data.size_bytes);
+        $('storage-checked-at').textContent = fmtTime(data.checked_at);
+        renderTable('storage-tables', data.tables, 3, '暂无插件数据表', (row, item) => {
+            addName(row, item.label, item.name);
+            addCell(row, bytes(item.size_bytes), 'num');
+            addCell(row, count(item.estimated_rows), 'num');
+        });
+        $('storage-data').hidden = false;
+    }
     function renderRegistrations(registrations) {
         const summary = registrations?.summary;
         $('registrations-invited').textContent = people(summary?.invited_registrations);
@@ -477,11 +494,6 @@
         document.querySelectorAll('#results [data-scope]').forEach(element => {
             element.hidden = !full && element.dataset.scope !== scope;
         });
-        const dataset = $('dataset');
-        for (const option of dataset.options) option.disabled = option.hidden;
-        if (!dataset.selectedOptions[0] || dataset.selectedOptions[0].disabled) {
-            dataset.value = Array.from(dataset.options).find(option => !option.disabled).value;
-        }
         const criteria = [
             $('scope').selectedOptions[0].textContent,
             intervalLabels[meta.interval] || intervalLabels[filters.interval],
@@ -632,6 +644,31 @@
     } else window.addEventListener('resize', scheduleDraw);
     theme.addEventListener?.('change', scheduleDraw);
 
+    async function loadStorage() {
+        if (!metadata) return;
+        stopStorageRequest();
+        const controller = new AbortController();
+        storageLoading = controller;
+        updateControls();
+        setStatus('storage-status', '正在读取插件数据存储信息…');
+        try {
+            const data = await json('storage', null, controller);
+            if (storageLoading !== controller) return;
+            if (!Array.isArray(data?.tables)) throw new Error('存储接口返回的数据格式不正确。');
+            renderStorage(data);
+            setStatus('storage-status', '存储信息已更新。');
+        } catch (error) {
+            if (storageLoading === controller && error.name !== 'AbortError') {
+                const previous = $('storage-data').hidden ? '' : ' 当前仍显示上次成功加载的存储信息。';
+                setStatus('storage-status', `读取失败：${error.message}${previous}`, true);
+            }
+        } finally {
+            if (storageLoading === controller) {
+                storageLoading = null;
+                updateControls();
+            }
+        }
+    }
     async function load(filters, target = 1, size = Number($('per-page').value)) {
         if (!token) return;
         stopRequests();
@@ -639,7 +676,6 @@
         loading = controller;
         updateControls();
         setStatus('status', '正在读取运营洞察报表…');
-        setStatus('export-status', '按当前报表筛选条件导出。');
         try {
             // 首次进入及刷新时读取元数据；排行翻页沿用已应用的筛选和时区。
             if (!metadata || !filters || target === 1) {
@@ -647,7 +683,12 @@
                 if (loading !== controller) return;
                 const meta = next?.meta ?? next;
                 setTimezone(meta?.timezone);
+                const firstMeta = !metadata;
                 metadata = meta;
+                if (firstMeta) {
+                    $('storage-panel').hidden = false;
+                    loadStorage();
+                }
             }
             if (!filters) {
                 setRange('seven');
@@ -688,7 +729,7 @@
     $('read-login').addEventListener('click', useStoredLogin);
     $('clear-token').addEventListener('click', () => {
         resetAuth();
-        setStatus('status', '本页令牌和报表已清除，后台登录状态未修改。');
+        setStatus('status', '本页令牌、报表及存储信息已清除，后台登录状态未修改。');
     });
     $('auth').addEventListener('submit', event => {
         event.preventDefault();
@@ -712,14 +753,15 @@
         dirty = true;
         updateControls();
         setStatus('status', '筛选条件已修改，请刷新报表。');
-        setStatus('export-status', '请先刷新报表，再导出新筛选结果。');
     }
     $('filters').addEventListener('input', () => {
         $('end').setCustomValidity('');
         markDirty();
     });
+    $('refresh-storage').addEventListener('click', loadStorage);
     $('filters').addEventListener('submit', event => {
         event.preventDefault();
+        loadStorage();
         const filters = filterValues();
         if (filters) load(filters);
     });
@@ -734,66 +776,13 @@
     $('next').addEventListener('click', () => { if (applied && page < lastPage) load(applied, page + 1); });
     $('per-page').addEventListener('change', () => { if (applied) load(applied); });
 
-    function filename(disposition, fallback, format) {
-        let name = '';
-        const encoded = /(?:^|;)\s*filename\*\s*=\s*(?:"([^"]*)"|([^;]*))/i.exec(disposition);
-        const utf8 = /^utf-8'[^']*'(.*)$/i.exec((encoded?.[1] ?? encoded?.[2] ?? '').trim());
-        if (utf8) { try { name = decodeURIComponent(utf8[1]); } catch (_) {} }
-        if (!name) {
-            const plain = /(?:^|;)\s*filename\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;]*))/i.exec(disposition);
-            name = (plain?.[1] ?? plain?.[2] ?? '').replace(/\\(["\\])/g, '$1');
-        }
-        name = name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069/\\:*?"<>|]/g, '_').trim();
-        return name.length <= 180 && name.toLowerCase().endsWith(`.${format}`) ? name : fallback;
-    }
-    $('export-form').addEventListener('submit', async event => {
-        event.preventDefault();
-        if (!token || !applied || dirty || loading || exporting) return;
-        const option = $('dataset').selectedOptions[0];
-        if (!option || option.disabled) return;
-        const dataset = option.value, format = $('format').value;
-        const accept = format === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-        const controller = new AbortController();
-        exporting = controller;
-        updateControls();
-        setStatus('export-status', '正在准备下载…');
-        try {
-            const response = await request('export', {...applied, dataset, format}, controller, `application/json, ${accept}`);
-            const type = (response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
-            const disposition = response.headers.get('Content-Disposition') || '';
-            if (/(?:\/|\+)json$/.test(type)) {
-                throw new Error(safeMessage(await response.json().catch(() => null), '导出接口未返回文件。'));
-            }
-            const accepted = type === accept || (format === 'csv' && ['application/csv','text/plain','application/vnd.ms-excel'].includes(type));
-            if (!accepted && !((type === 'application/octet-stream' || !type) && /^attachment\b/i.test(disposition))) {
-                throw new Error('导出接口返回了非预期的文件类型。');
-            }
-            const blob = await response.blob();
-            if (exporting !== controller || controller.signal.aborted) return;
-            if (!blob.size) throw new Error('服务器返回了空文件。');
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            urls.set(url, setTimeout(() => releaseUrl(url), 30000));
-            try {
-                link.href = url;
-                link.download = filename(disposition, `运营洞察-${datasetLabels[dataset]}.${format}`, format);
-                document.body.append(link);
-                link.click();
-            } catch (error) {
-                releaseUrl(url);
-                throw error;
-            } finally { link.remove(); }
-            setStatus('export-status', '已发起下载。');
-        } catch (error) {
-            if (exporting === controller && error.name !== 'AbortError') setStatus('export-status', `导出失败：${error.message}`, true);
-        } finally {
-            if (exporting === controller) {
-                exporting = null;
-                updateControls();
-            }
+    window.addEventListener('pagehide', () => {
+        stopRequests();
+        if (storageLoading) {
+            stopStorageRequest();
+            setStatus('storage-status', '读取已取消，可手动刷新存储信息。');
         }
     });
-    window.addEventListener('pagehide', () => { stopRequests(); releaseDownloads(); });
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
         if (fromStorage && storedToken() !== token) {

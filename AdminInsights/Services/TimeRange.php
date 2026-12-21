@@ -21,7 +21,6 @@ final class TimeRange
         string $end,
         public readonly string $interval,
         string|DateTimeZone $timezone,
-        int $maxRangeDays = 93,
     ) {
         $this->timezone = is_string($timezone) ? new DateTimeZone($timezone) : $timezone;
         if (!in_array($interval, self::INTERVALS, true)) {
@@ -29,12 +28,8 @@ final class TimeRange
         }
         $this->start = $this->parse($start, 'start');
         $this->end = $this->parse($end, 'end');
-        $maxRangeDays = max(1, min(93, $maxRangeDays));
         if ($this->end <= $this->start) {
             throw ValidationException::withMessages(['end' => '结束时间必须晚于开始时间，且区间须包含至少一个整秒。']);
-        }
-        if ($this->end - $this->start > $maxRangeDays * 86400) {
-            throw ValidationException::withMessages(['end' => "查询区间不能超过 {$maxRangeDays} 天。"]);
         }
         $this->buckets = $this->makeBuckets();
     }
@@ -100,6 +95,13 @@ final class TimeRange
             'month' => [$wall->modify('first day of this month')->setTime(0, 0), '+1 month'],
         };
         $edges = [];
+        $interiorEdges = 0;
+        $addEdge = function (int $edge) use (&$edges, &$interiorEdges): void {
+            if (!isset($edges[$edge]) && $edge > $this->start && ++$interiorEdges >= self::MAX_BUCKETS) {
+                throw ValidationException::withMessages(['interval' => '分桶数量不能超过 ' . self::MAX_BUCKETS . '，请选择更粗的粒度或缩短区间。']);
+            }
+            $edges[$edge] = true;
+        };
         for (; $wall->getTimestamp() <= $stop; $wall = $wall->modify($step)) {
             $stamp = $wall->getTimestamp();
             $matches = $this->wallTimes($stamp, $transitions);
@@ -109,14 +111,14 @@ final class TimeRange
             }
             foreach ($matches as $edge) {
                 if ($edge !== null && $edge < $this->end) {
-                    $edges[$edge] = true;
+                    $addEdge($edge);
                 }
             }
         }
         if ($this->interval === 'hour') {
             for ($i = 1; $i < count($transitions); ++$i) {
                 if ($transitions[$i]['offset'] !== $transitions[$i - 1]['offset'] && $transitions[$i]['ts'] < $this->end) {
-                    $edges[$transitions[$i]['ts']] = true;
+                    $addEdge($transitions[$i]['ts']);
                 }
             }
         }

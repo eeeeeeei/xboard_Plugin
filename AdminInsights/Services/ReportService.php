@@ -25,14 +25,12 @@ final class ReportService
     ) {
     }
 
-    public static function metadata(string $timezone, int $maxRangeDays, int $maxExportRows): array
+    public static function metadata(string $timezone): array
     {
         $meta = [
             'timezone' => $timezone,
             'intervals' => TimeRange::INTERVALS,
-            'max_range_days' => $maxRangeDays,
             'max_buckets' => TimeRange::MAX_BUCKETS,
-            'max_export_rows' => $maxExportRows,
             'definitions' => [
                 'time_range' => '时间区间左闭右开，按配置时区的本地日历分桶，周一为周起点；无偏移的重复本地时间取较早的一次。',
                 'traffic' => '应用节点和用户筛选；节点流量为原始字节，用户流量为计费字节。节点按 ID 和协议排名。归档水位前按 UTC 整小时汇总；历史查询与趋势分桶不能切割归档小时，非整小时偏移及 DST 边界也不例外。',
@@ -73,7 +71,7 @@ final class ReportService
     {
         return TrafficArchive::read(function (object $watermarks) use ($meta, $page, $perPage, $now): array {
             $archivedBefore = (int) $watermarks->archived_before;
-            $this->validateTrafficBounds($archivedBefore, true);
+            $this->validateTrafficBounds($archivedBefore);
             return $this->buildReport(self::withTrafficMetadata($meta, $watermarks), $page, $perPage, $now, $archivedBefore);
         });
     }
@@ -122,51 +120,6 @@ final class ReportService
             'plans' => $this->ranked($this->ranking('plans'), 'plans')->get()
                 ->map(fn ($row) => $this->rankRow($row, 'plans', $payment['paid_amount']))->all(),
         ];
-    }
-
-    public function exportRows(string $dataset, int $limit): iterable
-    {
-        if ($dataset === 'plans') {
-            yield from $this->exportRanking($dataset, $limit);
-            return;
-        }
-        if ($dataset === 'series') {
-            yield from TrafficArchive::read(function (object $watermarks): array {
-                $archivedBefore = (int) $watermarks->archived_before;
-                $this->validateTrafficBounds($archivedBefore, true);
-                return $this->series($archivedBefore);
-            });
-            return;
-        }
-
-        // Hold the same view through cursor exhaustion or early disposal.
-        $connection = DB::connection();
-        $level = $connection->transactionLevel();
-        $connection->beginTransaction();
-        try {
-            $archivedBefore = (int) TrafficArchive::lockForRead()->archived_before;
-            $this->validateTrafficBounds($archivedBefore, false);
-            yield from $this->exportRanking($dataset, $limit, $archivedBefore);
-            $connection->commit();
-        } finally {
-            if ($connection->transactionLevel() > $level) {
-                $connection->rollBack($level);
-            }
-        }
-    }
-
-    private function exportRanking(string $dataset, int $limit, int $archivedBefore = 0): iterable
-    {
-        $rank = $this->ranking($dataset, $archivedBefore);
-        $denominator = match ($dataset) {
-            'nodes' => DB::query()->fromSub(clone $rank, 'ranked')->sum('total'),
-            'plans' => $this->payments()->sum('total_amount'),
-            default => 0,
-        };
-        // The extra row lets the writer detect overflow before sending HTTP headers.
-        foreach ($this->ranked($rank, $dataset)->limit(min($limit, PHP_INT_MAX - 1) + 1)->cursor() as $row) {
-            yield $this->rankRow($row, $dataset, (int) $denominator);
-        }
     }
 
     private function series(int $archivedBefore): array
@@ -264,7 +217,7 @@ final class ReportService
         return $this->userId === null ? $query : $query->where('user_id', $this->userId);
     }
 
-    private function validateTrafficBounds(int $archivedBefore, bool $series): void
+    private function validateTrafficBounds(int $archivedBefore): void
     {
         if ($archivedBefore === 0 || $this->range->start >= $archivedBefore) {
             return;
@@ -274,14 +227,12 @@ final class ReportService
                 throw ValidationException::withMessages([$field => '归档流量查询的历史边界必须对齐 UTC 整小时。']);
             }
         }
-        if ($series) {
-            foreach ($this->range->buckets as $bucket) {
-                if ($bucket['end'] >= $archivedBefore) {
-                    break;
-                }
-                if ($bucket['end'] % TrafficArchive::HOUR !== 0) {
-                    throw ValidationException::withMessages(['interval' => '趋势分桶切割了已归档的 UTC 小时，请调整区间、粒度或报表时区。']);
-                }
+        foreach ($this->range->buckets as $bucket) {
+            if ($bucket['end'] >= $archivedBefore) {
+                break;
+            }
+            if ($bucket['end'] % TrafficArchive::HOUR !== 0) {
+                throw ValidationException::withMessages(['interval' => '趋势分桶切割了已归档的 UTC 小时，请调整区间、粒度或报表时区。']);
             }
         }
     }

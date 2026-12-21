@@ -54,24 +54,6 @@ final class RegistrationCommissionService
         });
     }
 
-    public function exportRows(string $dataset, int $limit): iterable
-    {
-        $limit = min($limit, PHP_INT_MAX - 1) + 1;
-        if ($dataset === 'registrations_summary') {
-            $index = 0;
-            foreach ($this->bucketRows('registrations', self::REGISTRATION_AGGREGATES, self::REGISTRATION_FIELDS) as $row) {
-                yield $row;
-                if (++$index === $limit) {
-                    break;
-                }
-            }
-            return;
-        }
-        foreach ($this->orderedRows($dataset)->limit($limit)->cursor() as $row) {
-            yield $this->formatRow($dataset, $row);
-        }
-    }
-
     private function dataset(string $dataset, string $aggregates, array $fields, int $page, int $perPage): array
     {
         $series = [];

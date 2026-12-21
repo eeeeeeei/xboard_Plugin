@@ -6,7 +6,7 @@
     "description": "汇总流量、在线用户和订单数据。启用插件并登录管理员账号后访问 /admin/plugins/admin-insights。",
     "author": "eeeeeeei",
     "require": {
-        "xboard": ">=1.0..0"
+        "xboard": ">=1.0.0"
     },
     "admin_menus": [
         {
@@ -65,18 +65,6 @@
             "default": 30,
             "label": "流量事件重放期限（天）",
             "description": "必须覆盖最长积压、自动重试与人工重放间隔。水位前的事件不再接收，增加天数不会回退已生效的水位。"
-        },
-        "max_range_days": {
-            "type": "number",
-            "default": 93,
-            "label": "报表最大时间范围（天）",
-            "description": "单次查询允许的最大日期跨度。"
-        },
-        "max_export_rows": {
-            "type": "number",
-            "default": 100000,
-            "label": "最大导出行数",
-            "description": "单次导出允许的最大行数。"
         },
         "lookback_seconds": {
             "type": "number",

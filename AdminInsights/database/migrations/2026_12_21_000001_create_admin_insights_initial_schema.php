@@ -7,8 +7,27 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    private const TABLES = [
+        'plugin_insight_traffic',
+        'plugin_insight_events',
+        'plugin_insight_online',
+        'plugin_insight_online_users',
+        'plugin_insight_online_bitmaps',
+        'plugin_insight_orders',
+        'plugin_insight_payments',
+        'plugin_insight_state',
+        'plugin_insight_traffic_hourly',
+        'plugin_insight_traffic_archive',
+    ];
+
     public function up(): void
     {
+        foreach (self::TABLES as $table) {
+            if (Schema::hasTable($table)) {
+                throw new RuntimeException("运营洞察仅支持全新安装：检测到已有表 {$table}，未修改现有数据。");
+            }
+        }
+
         Schema::create('plugin_insight_traffic', function (Blueprint $table) {
             $table->unsignedBigInteger('bucket_at');
             $table->unsignedBigInteger('node_id');
@@ -39,6 +58,13 @@ return new class extends Migration
             $table->unsignedBigInteger('user_id');
             $table->primary(['bucket_at', 'user_id']);
             $table->index(['user_id', 'bucket_at'], 'insight_online_users_user_bucket');
+        });
+
+        Schema::create('plugin_insight_online_bitmaps', function (Blueprint $table) {
+            $table->unsignedBigInteger('bucket_at')->primary();
+            $table->longText('payload');
+            $table->boolean('legacy_pending');
+            $table->index(['legacy_pending', 'bucket_at'], 'insight_online_bitmap_prune');
         });
 
         Schema::create('plugin_insight_orders', function (Blueprint $table) {
@@ -75,22 +101,39 @@ return new class extends Migration
             $table->text('value');
         });
 
+        Schema::create('plugin_insight_traffic_hourly', function (Blueprint $table) {
+            $table->unsignedBigInteger('bucket_at');
+            $table->unsignedBigInteger('node_id');
+            $table->string('protocol', 32);
+            $table->unsignedBigInteger('user_id');
+            foreach (['u', 'd', 'billed_u', 'billed_d'] as $column) {
+                $table->unsignedBigInteger($column);
+            }
+            $table->primary(['bucket_at', 'node_id', 'protocol', 'user_id']);
+            $table->index(['node_id', 'bucket_at'], 'insight_hourly_node_bucket');
+            $table->index(['user_id', 'bucket_at'], 'insight_hourly_user_bucket');
+        });
+
+        Schema::create('plugin_insight_traffic_archive', function (Blueprint $table) {
+            $table->unsignedTinyInteger('id')->primary();
+            $table->unsignedBigInteger('archived_before');
+            $table->unsignedBigInteger('replay_before');
+        });
+
         DB::table('plugin_insight_state')->insert([
             ['key' => 'orders_lock', 'value' => 'null'],
             ['key' => 'orders_synced_at', 'value' => '0'],
             ['key' => 'online_sampled_at', 'value' => '0'],
             ['key' => 'traffic_received_at', 'value' => '0'],
+            ['key' => 'online_bitmap_backfill', 'value' => '-1'],
         ]);
+        DB::table('plugin_insight_traffic_archive')->insert(['id' => 1, 'archived_before' => 0, 'replay_before' => 0]);
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('plugin_insight_state');
-        Schema::dropIfExists('plugin_insight_payments');
-        Schema::dropIfExists('plugin_insight_orders');
-        Schema::dropIfExists('plugin_insight_online_users');
-        Schema::dropIfExists('plugin_insight_online');
-        Schema::dropIfExists('plugin_insight_events');
-        Schema::dropIfExists('plugin_insight_traffic');
+        foreach (array_reverse(self::TABLES) as $table) {
+            Schema::dropIfExists($table);
+        }
     }
 };
