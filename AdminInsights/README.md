@@ -1,6 +1,6 @@
 # 运营洞察（AdminInsights）
 
-[XBoard 后台：打开运营洞察](/admin/plugins/admin-insights)
+[打开运营洞察](/admin/plugins/admin-insights)
 
 统计在线人数、节点原始流量、用户计费流量和支付情况。插件仅新增 `plugin_insight_*` 表，不修改业务表、原后台页面或节点上报结果。
 
