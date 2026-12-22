@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 final class TimeRange
 {
     public const INTERVALS = ['hour', 'day', 'week', 'month'];
-    public const MAX_BUCKETS = 1000;
+    public const MAX_HOURLY_BUCKETS = 2000;
 
     public readonly int $start;
     public readonly int $end;
@@ -96,9 +96,10 @@ final class TimeRange
         };
         $edges = [];
         $interiorEdges = 0;
-        $addEdge = function (int $edge) use (&$edges, &$interiorEdges): void {
-            if (!isset($edges[$edge]) && $edge > $this->start && ++$interiorEdges >= self::MAX_BUCKETS) {
-                throw ValidationException::withMessages(['interval' => '分桶数量不能超过 ' . self::MAX_BUCKETS . '，请选择更粗的粒度或缩短区间。']);
+        $limit = $this->interval === 'hour' ? self::MAX_HOURLY_BUCKETS : PHP_INT_MAX;
+        $addEdge = function (int $edge) use (&$edges, &$interiorEdges, $limit): void {
+            if (!isset($edges[$edge]) && $edge > $this->start && ++$interiorEdges >= $limit) {
+                throw ValidationException::withMessages(['interval' => '小时粒度最多 ' . self::MAX_HOURLY_BUCKETS . ' 个分桶（约 83 天），请缩短区间或改用更粗的粒度。']);
             }
             $edges[$edge] = true;
         };
@@ -141,8 +142,8 @@ final class TimeRange
                 'end' => $boundaries[$i],
                 'label' => $this->local($boundaries[$i - 1])->format($labelFormat),
             ];
-            if (count($buckets) > self::MAX_BUCKETS) {
-                throw ValidationException::withMessages(['interval' => '分桶数量不能超过 ' . self::MAX_BUCKETS . '，请选择更粗的粒度或缩短区间。']);
+            if (count($buckets) > $limit) {
+                throw ValidationException::withMessages(['interval' => '小时粒度最多 ' . self::MAX_HOURLY_BUCKETS . ' 个分桶（约 83 天），请缩短区间或改用更粗的粒度。']);
             }
         }
         return $buckets;

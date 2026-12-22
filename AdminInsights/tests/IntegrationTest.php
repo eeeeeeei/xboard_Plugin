@@ -180,6 +180,7 @@ final class IntegrationTest extends TestCase
             ->assertNotFound();
         $this->request('meta', [], $this->adminToken)->assertOk()
             ->assertJsonPath('data.timezone', 'Asia/Shanghai')
+            ->assertJsonPath('data.max_buckets.hour', 2000)
             ->assertJsonMissingPath('data.max_export_rows')
             ->assertJsonPath('data.last_sync.traffic_received_at', null);
     }
@@ -385,6 +386,19 @@ final class IntegrationTest extends TestCase
             $this->request('report', $override + $this->range(), $this->adminToken)
                 ->assertUnprocessable()->assertJsonValidationErrors($field);
         }
+    }
+
+    public function test_hour_queries_allow_up_to_83_days_and_coarser_intervals_are_not_capped(): void
+    {
+        $hour = ['start' => '2024-01-01T00:00:00+08:00', 'interval' => 'hour'];
+        $this->request('report', ['end' => '2024-03-24T00:00:00+08:00'] + $hour + $this->range(), $this->adminToken)
+            ->assertOk()->assertJsonCount(1992, 'data.series');
+        $this->request('report', ['end' => '2024-03-25T00:00:00+08:00'] + $hour + $this->range(), $this->adminToken)
+            ->assertUnprocessable()->assertJsonValidationErrors('interval');
+
+        $this->request('report', [
+            'start' => '2015-01-01T00:00:00+08:00', 'end' => '2025-01-01T00:00:00+08:00', 'interval' => 'day',
+        ] + $this->range(), $this->adminToken)->assertOk()->assertJsonCount(3653, 'data.series');
     }
 
     public function test_retry_rolls_back_traffic_and_redelivery_does_not_double_count(): void

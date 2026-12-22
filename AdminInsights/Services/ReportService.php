@@ -30,7 +30,7 @@ final class ReportService
         $meta = [
             'timezone' => $timezone,
             'intervals' => TimeRange::INTERVALS,
-            'max_buckets' => TimeRange::MAX_BUCKETS,
+            'max_buckets' => ['hour' => TimeRange::MAX_HOURLY_BUCKETS, 'day' => null, 'week' => null, 'month' => null],
             'definitions' => [
                 'time_range' => '时间区间左闭右开，按配置时区的本地日历分桶，周一为周起点；无偏移的重复本地时间取较早的一次。',
                 'traffic' => '应用节点和用户筛选；节点流量为原始字节，用户流量为计费字节。节点按 ID 和协议排名。归档水位前按 UTC 整小时汇总；历史查询与趋势分桶不能切割归档小时，非整小时偏移及 DST 边界也不例外。',
