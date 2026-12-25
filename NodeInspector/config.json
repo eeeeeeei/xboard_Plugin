@@ -1,0 +1,10 @@
+{
+    "name": "订阅节点解析",
+    "code": "node_inspector",
+    "version": "1.0.0",
+    "type": "feature",
+    "description": "解析当前登录用户的通用订阅，展示节点配置、单条导入链接和二维码。",
+    "author": "eeeeeeei",
+    "require": {"xboard": ">=1.0.0"},
+    "config": {}
+}
